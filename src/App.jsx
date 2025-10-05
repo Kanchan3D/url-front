@@ -1,19 +1,37 @@
 import { useState } from "react";
 import axios from "axios";
+import ShortenedLink from "./components/ShortenedLink";
 
 function App() {
   const [longUrl, setLongUrl] = useState("");
   const [shortUrl, setShortUrl] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
+  const API_URL = import.meta.env.VITE_API_URL;
 
   const handleShorten = async () => {
+    if (shortUrl) {
+      // Reset for new URL
+      setLongUrl("");
+      setShortUrl("");
+      setShowSuccess(false);
+      return;
+    }
+
     if (!longUrl) {
       alert("Please enter a URL!");
       return;
     }
 
+    // Basic URL validation
     try {
-      const res = await axios.post("http://localhost:8001/shorten", {
+      new URL(longUrl); // throws if invalid
+    } catch {
+      alert("Please enter a valid URL (including http:// or https://)");
+      return;
+    }
+
+    try {
+      const res = await axios.post(`${API_URL}/shorten`, {
         originalUrl: longUrl,
       });
 
@@ -23,8 +41,11 @@ function App() {
       // Hide success message after 3 seconds
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (error) {
-      console.error("Error:", error);
-      alert("Failed to shorten URL. Make sure the backend is running.");
+      if (error.response?.data?.message) {
+        alert(error.response.data.message); // e.g., "Please provide a valid URL"
+      } else {
+        alert("Failed to shorten URL. Make sure the backend is running.");
+      }
     }
   };
 
@@ -38,7 +59,7 @@ function App() {
           target="_blank"
           rel="noopener noreferrer">
           <svg
-            className="w-10 h-10 text-white hover:text-[#e879f9] transition-colors duration-300"
+            className="w-14 h-14 text-white hover:text-[#e879f9] transition-colors duration-300"
             role="img"
             viewBox="0 0 24 24"
             fill="currentColor"
@@ -52,8 +73,8 @@ function App() {
         <div className="absolute bottom-0 left-0 right-0 top-0 bg-[radial-gradient(circle_800px_at_100%_200px,#d5c5ff,transparent)]"></div>
       </div>
 
-      <div className="relative bg-[#fdf2f8] p-6 rounded-lg shadow-lg w-126 text-center">
-        <h2 className="text-4xl font-bold text-black mb-4">URL Shortener</h2>
+      <div className="relative bg-[#fdf2f8] p-8 rounded-xl shadow-xl w-full max-w-3xl text-center mx-auto">
+        <h2 className="text-5xl font-bold text-black mb-6">URL Shortener</h2>
         <input
           type="text"
           placeholder="Enter long URL"
@@ -63,25 +84,23 @@ function App() {
         />
         <button
           onClick={handleShorten}
-          className="mt-4 bg-[#f0abfc] text-black pointer px-6 py-2 rounded-md hover:bg-[#d946ef] transition">
-          Shorten URL
+          className={`mt-4 px-6 py-2 rounded-md transition 
+    ${
+      shortUrl
+        ? "bg-[#e8aaf3] hover:bg-[#ea83fc] text-black" // Shorten Another URL
+        : "bg-[#f19eff] hover:bg-[#d946ef] text-black" // Shorten URL
+    }`}>
+          {shortUrl ? "Shorten Another URL" : "Shorten URL"}
         </button>
 
         {shortUrl && (
-          <div className="mt-4 p-3 bg-[#f3e8ff] rounded-md">
+          <div className="mt-4">
             {showSuccess && (
               <div className="text-green-600 font-semibold text-sm animate-fade animate-scale">
                 ✅ YOUR SHORT URL HAS SUCCESSFULLY GENERATED
               </div>
             )}
-            <h3 className="text-lg font-semibold">Shortened URL:</h3>
-            <a
-              href={shortUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 underline break-words">
-              {shortUrl}
-            </a>
+            <ShortenedLink shortUrl={shortUrl} longUrl={longUrl} />
           </div>
         )}
       </div>
@@ -97,23 +116,23 @@ function App() {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="pl-0.5">
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="pl-0.5">
             <path d="M5 12h14"></path>
             <path d="m12 5 7 7-7 7"></path>
           </svg>
         </a>
       </div>
       {/* Footer */}
-      <footer className="absolute bottom-4 text-gray-400 text-sm">
+      <footer className="absolute bottom-4 text-gray-400">
         Built by
         <a
-          href="https://kkd-portfolio.vercel.app"
+          href="https://www.kanchan.live"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-400 hover:underline ml-1">
+          className="text-{18px} text-black hover:text-fuchsia-500 hover:underline ml-1">
           @Kanchan_Dasila
         </a>
       </footer>
